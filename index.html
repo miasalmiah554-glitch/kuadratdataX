@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KuadratData-X v1.1: Visualisasi Interaktif Persamaan Kuadrat (Fase E)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-hover: #293548;
+    --border: #334155;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --primary: #38bdf8;
+    --primary-dark: #0284c7;
+    --accent: #f59e0b;
+    --success: #10b981;
+    --danger: #ef4444;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); line-height: 1.6; padding-bottom: 70px; }
+  
+  /* Header */
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand h1 { font-size: 1.25rem; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+  .badge { background: rgba(56, 189, 248, 0.15); color: var(--primary); font-size: 0.75rem; padding: 2px 8px; border-radius: 99px; border: 1px solid rgba(56, 189, 248, 0.3); }
+  .school-tag { font-size: 0.8rem; color: #cbd5e1; margin-top: 2px; }
+  
+  /* Navigation Tabs */
+  nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  .nav-btn {
+    background: var(--surface);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .nav-btn.active { background: var(--primary-dark); color: #fff; border-color: var(--primary); }
+
+  /* Main Container */
+  main { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+  .section { display: none; animation: fadeIn 0.3s ease; }
+  .section.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Cards & Grid */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .card h2 { font-size: 1.2rem; margin-bottom: 12px; color: var(--primary); }
+  .card h3 { font-size: 1.05rem; margin-bottom: 8px; color: #e2e8f0; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+
+  .stat-box {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .stat-box .val { font-size: 1.35rem; font-weight: 700; color: var(--accent); margin: 4px 0; }
+  .stat-box .lbl { font-size: 0.8rem; color: var(--text-muted); }
+
+  /* Controls & Sliders */
+  .control-group { margin-bottom: 14px; }
+  .control-header { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; }
+  input[type=range] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  .preset-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .btn {
+    background: var(--primary-dark);
+    color: white;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn:hover { background: var(--primary); color: #0f172a; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-outline:hover { background: var(--surface-hover); color: #fff; }
+  .btn-success { background: var(--success); color: #0f172a; }
+  .btn-success:hover { opacity: 0.9; color: #0f172a; }
+
+  /* SVG Graph Area */
+  .graph-wrapper {
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  svg { width: 100%; max-width: 520px; height: auto; touch-action: manipulation; }
+  .point-marker { cursor: pointer; transition: r 0.2s; }
+  .point-marker:hover { r: 8; }
+
+  /* Inspector Box */
+  .inspector {
+    background: rgba(56, 189, 248, 0.08);
+    border-left: 4px solid var(--primary);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-top: 12px;
+    font-size: 0.9rem;
+  }
+
+  /* Table & Heatmap */
+  .table-responsive { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { padding: 10px 12px; border: 1px solid var(--border); text-align: center; }
+  th { background: #0f172a; color: var(--primary); font-weight: 600; }
+  tr:hover td { background: rgba(255,255,255,0.03); }
+
+  /* Forms & Quiz */
+  .form-input, select, textarea {
+    width: 100%;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    margin-top: 4px;
+  }
+  .quiz-item {
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .quiz-options label {
+    display: block;
+    padding: 8px 12px;
+    margin-top: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.88rem;
+  }
+  .quiz-options label:hover { border-color: var(--primary); }
+  .feedback-box { margin-top: 10px; padding: 10px; border-radius: 6px; font-size: 0.85rem; display: none; }
+
+  /* Footer */
+  footer {
+    max-width: 1100px;
+    margin: 30px auto 0;
+    padding: 20px 16px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .teacher-badge {
+    display: inline-block;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #34d399;
+    padding: 6px 14px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>KuadratData-X <span class="badge">v1.1 • Fase E</span></h1>
+      <div class="school-tag">Matematika Kelas X • SMAN 20 GOWA • Guru: Salmiah, S.Pd</div>
+    </div>
+    <nav>
+      <button class="nav-btn active" onclick="switchTab('beranda', this)">1. Beranda</button>
+      <button class="nav-btn" onclick="switchTab('grafik', this)">2. Grafik Parabola</button>
+      <button class="nav-btn" onclick="switchTab('tabel', this)">3. Tabel & Komparasi</button>
+      <button class="nav-btn" onclick="switchTab('lkpd', this)">4. LKPD & Kuis (10 Soal)</button>
+      <button class="nav-btn" onclick="switchTab('rangkuman', this)">5. Rangkuman</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: BERANDA -->
+  <section id="beranda" class="section active">
+    <div class="card">
+      <h2>Eksplorasi Visual Persamaan & Fungsi Kuadrat (ax² + bx + c = 0)</h2>
+      <p style="color: var(--text-muted); margin-bottom: 16px;">
+        Selamat datang di media pembelajaran interaktif <strong>KuadratData-X</strong> untuk siswa kelas X <strong>SMAN 20 GOWA</strong>. Media ini memvisualisasikan pengaruh koefisien <em>a</em>, <em>b</em>, dan konstanta <em>c</em> terhadap bentuk kurva parabola, titik puncak, serta jenis akar-akar persamaan kuadrat melalui nilai Diskriminan (<em>D</em>).
+      </p>
+      <div class="grid-4" style="margin-bottom: 18px;">
+        <div class="stat-box">
+          <div class="lbl">Bentuk Umum</div>
+          <div class="val" style="font-size: 1.1rem;">ax² + bx + c = 0</div>
+          <div class="lbl">Dengan syarat a ≠ 0</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">Rumus Diskriminan</div>
+          <div class="val" style="font-size: 1.1rem;">D = b² − 4ac</div>
+          <div class="lbl">Penentu jenis akar</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">Sumbu Simetri</div>
+          <div class="val" style="font-size: 1.1rem;">xₚ = −b / 2a</div>
+          <div class="lbl">Absis titik puncak</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">Nilai Optimum</div>
+          <div class="val" style="font-size: 1.1rem;">yₚ = −D / 4a</div>
+          <div class="lbl">Ordinat titik puncak</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="stat-box" style="text-align: left;">
+          <h3>Capaian Pembelajaran (Fase E)</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            Peserta didik dapat menyelesaikan masalah yang berkaitan dengan persamaan dan fungsi kuadrat (termasuk akar imajiner), serta menganalisis karakteristik grafiknya secara visual dan aljabar.
+          </p>
+        </div>
+        <div class="stat-box" style="text-align: left;">
+          <h3>Identitas Pengampu</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            <strong>Satuan Pendidikan:</strong> SMAN 20 GOWA<br>
+            <strong>Guru Mata Pelajaran:</strong> Salmiah, S.Pd<br>
+            <strong>Kelas / Fase:</strong> X / Fase E (Kurikulum Merdeka)
+          </p>
+        </div>
+      </div>
+      <div style="margin-top: 16px;">
+        <button class="btn" onclick="document.querySelectorAll('.nav-btn')[1].click()">Mulai Eksplorasi Grafik →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: GRAFIK PARABOLA INTERAKTIF -->
+  <section id="grafik" class="section">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Kontrol Koefisien Persamaan</h2>
+        <div style="background:#0f172a; padding:12px; border-radius:8px; text-align:center; font-size:1.2rem; font-weight:bold; color:var(--accent); margin-bottom:16px;" id="eq-display">
+          f(x) = 1x² − 2x − 3
+        </div>
+
+        <div class="control-group">
+          <div class="control-header"><span>Koefisien a (Kelengkungan)</span><span id="val-a">1</span></div>
+          <input type="range" id="slider-a" min="-5" max="5" step="0.5" value="1" oninput="updateGraph()">
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>Koefisien b (Posisi Puncak)</span><span id="val-b">-2</span></div>
+          <input type="range" id="slider-b" min="-10" max="10" step="1" value="-2" oninput="updateGraph()">
+        </div>
+        <div class="control-group">
+          <div class="control-header"><span>Konstanta c (Titik Potong Y)</span><span id="val-c">-3</span></div>
+          <input type="range" id="slider-c" min="-10" max="10" step="1" value="-3" oninput="updateGraph()">
+        </div>
+
+        <div style="margin-top: 14px; font-size: 0.85rem; color: var(--text-muted);">Preset Kasus Cepat:</div>
+        <div class="preset-btns">
+          <button class="btn btn-outline" onclick="setPreset(1, -2, -3)">D > 0 (2 Akar Real)</button>
+          <button class="btn btn-outline" onclick="setPreset(1, -4, 4)">D = 0 (Akar Kembar)</button>
+          <button class="btn btn-outline" onclick="setPreset(1, 2, 5)">D < 0 (Akar Imajiner)</button>
+          <button class="btn btn-outline" onclick="setPreset(-1, 2, 3)">a < 0 (Terbuka ke Bawah)</button>
+        </div>
+
+        <div class="grid-2" style="margin-top: 16px;">
+          <div class="stat-box">
+            <div class="lbl">Diskriminan (D)</div>
+            <div class="val" id="res-d">16</div>
+            <div class="lbl" id="res-nature">2 Akar Real Berbeda</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">Titik Puncak (xₚ, yₚ)</div>
+            <div class="val" id="res-vertex">(1, -4)</div>
+            <div class="lbl" id="res-open">Terbuka ke Atas</div>
+          </div>
+        </div>
+        <div class="stat-box" style="margin-top: 12px;">
+          <div class="lbl">Akar-Akar Persamaan (x₁ dan x₂)</div>
+          <div class="val" style="font-size: 1.1rem; color: var(--success);" id="res-roots">x₁ = -1, x₂ = 3</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Visualisasi Kurva Parabola (SVG)</h2>
+        <div class="graph-wrapper">
+          <svg id="parabola-svg" viewBox="0 0 400 400"></svg>
+          <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 8px; text-align: center;">
+            Klik titik berwarna pada grafik: <span style="color:#f59e0b;">● Puncak</span> | <span style="color:#10b981;">● Akar (x₁, x₂)</span> | <span style="color:#a855f7;">● Potong Sumbu-Y</span>
+          </div>
+        </div>
+        <div class="inspector" id="point-inspector">
+          <strong>Inspektur Titik Koordinat:</strong> Sentuh salah satu titik pada grafik parabola di atas untuk melihat analisis koordinatnya.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: TABEL & HEATMAP -->
+  <section id="tabel" class="section">
+    <div class="card">
+      <h2>Tabel Komparasi & Gradasi Nilai Diskriminan</h2>
+      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 14px;">
+        Bandingkan 8 model persamaan kuadrat di bawah ini. Klik tombol <strong>"Lihat di Grafik"</strong> untuk memuat persamaannya secara otomatis ke tab Grafik Parabola.
+      </p>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Persamaan Kuadrat</th>
+              <th>a</th>
+              <th>b</th>
+              <th>c</th>
+              <th>Diskriminan (D)</th>
+              <th>Karakteristik Akar</th>
+              <th>Titik Puncak</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="comparison-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: LKPD & KUIS EVALUASI (10 SOAL) -->
+  <section id="lkpd" class="section">
+    <div class="card">
+      <h2>Identitas Peserta Didik — SMAN 20 GOWA</h2>
+      <div class="grid-2">
+        <div>
+          <label style="font-size:0.85rem;">Nama Lengkap Siswa *</label>
+          <input type="text" id="student-name" class="form-input" placeholder="Contoh: Andi Muhammad Farhan">
+        </div>
+        <div>
+          <label style="font-size:0.85rem;">Kelas *</label>
+          <input type="text" id="student-class" class="form-input" placeholder="Contoh: X.1 / Fase E">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bagian A: LKPD Inkuiri Mandiri</h2>
+      <div style="margin-bottom: 12px;">
+        <label style="font-size:0.88rem; font-weight:600;">1. Berdasarkan eksplorasi slider koefisien <em>a</em>, apa perbedaan bentuk grafik saat nilai <em>a > 0</em> dibandingkan saat <em>a < 0</em>?</label>
+        <textarea id="lkpd-1" rows="2" class="form-input" placeholder="Tuliskan hasil pengamatanmu..."></textarea>
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label style="font-size:0.88rem; font-weight:600;">2. Bagaimana posisi kurva parabola terhadap sumbu-X ketika nilai Diskriminan <em>D > 0</em>, <em>D = 0</em>, dan <em>D < 0</em>?</label>
+        <textarea id="lkpd-2" rows="2" class="form-input" placeholder="Tuliskan hubungan nilai D dengan perpotongan sumbu-X..."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <h2>Bagian B: Kuis Evaluasi Persamaan Kuadrat (10 Soal)</h2>
+        <div style="background:#0f172a; padding:8px 16px; border-radius:8px; border:1px solid var(--primary); font-weight:bold; color:var(--accent);" id="quiz-score-badge">
+          Skor Evaluasi: 0 / 100
+        </div>
+      </div>
+      
+      <div id="quiz-container"></div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px;">
+        <button class="btn btn-success" onclick="gradeQuiz()">Selesai & Hitung Skor</button>
+        <button class="btn btn-outline" onclick="resetQuiz()">Ulangi Kuis</button>
+        <button class="btn" onclick="downloadResults()">Unduh Hasil LKPD & Kuis (.txt)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: RANGKUMAN -->
+  <section id="rangkuman" class="section">
+    <div class="card">
+      <h2>Rangkuman Konsep Karakteristik Persamaan & Fungsi Kuadrat</h2>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Kondisi Nilai</th>
+              <th>Dampak pada Grafik Parabola & Akar Persamaan</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td rowspan="2"><strong>Koefisien a</strong></td>
+              <td>a > 0 (Positif)</td>
+              <td>Parabola <strong>terbuka ke atas</strong> dan memiliki titik balik <strong>minimum</strong>.</td>
+            </tr>
+            <tr>
+              <td>a < 0 (Negatif)</td>
+              <td>Parabola <strong>terbuka ke bawah</strong> dan memiliki titik balik <strong>maksimum</strong>.</td>
+            </tr>
+            <tr>
+              <td rowspan="3"><strong>Diskriminan<br>(D = b² − 4ac)</strong></td>
+              <td>D > 0</td>
+              <td>Memiliki <strong>2 akar real berbeda</strong>; kurva memotong sumbu-X di dua titik.</td>
+            </tr>
+            <tr>
+              <td>D = 0</td>
+              <td>Memiliki <strong>2 akar real sama (kembar)</strong>; kurva menyinggung sumbu-X di satu titik.</td>
+            </tr>
+            <tr>
+              <td>D < 0</td>
+              <td>Tidak memiliki akar real (<strong>akar imajiner</strong>); kurva tidak memotong sumbu-X (definit).</td>
+            </tr>
+            <tr>
+              <td><strong>Konstanta c</strong></td>
+              <td>Nilai c sebarang</td>
+              <td>Menentukan titik potong kurva pada sumbu-Y di koordinat <strong>(0, c)</strong>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="teacher-badge">SMAN 20 GOWA • Guru Mata Pelajaran: Salmiah, S.Pd</div>
+  <div><strong>KuadratData-X v1.1</strong> — Media Pembelajaran Interaktif Matematika Kelas X (Fase E)</div>
+  <div style="font-size: 0.78rem; margin-top: 4px;">Didesain dengan HTML5, SVG Vektor Mandiri & CSS3 • Siap Digunakan Secara Daring Maupun Luring</div>
+</footer>
+
+<script>
+  // Navigasi Tab
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // Preset Grafik
+  function setPreset(a, b, c) {
+    document.getElementById('slider-a').value = a;
+    document.getElementById('slider-b').value = b;
+    document.getElementById('slider-c').value = c;
+    updateGraph();
+  }
+
+  // Render Grafik SVG
+  function updateGraph() {
+    let a = parseFloat(document.getElementById('slider-a').value);
+    const b = parseFloat(document.getElementById('slider-b').value);
+    const c = parseFloat(document.getElementById('slider-c').value);
+
+    if (a === 0) {
+      a = 0.5;
+      document.getElementById('slider-a').value = 0.5;
+    }
+
+    document.getElementById('val-a').textContent = a;
+    document.getElementById('val-b').textContent = b;
+    document.getElementById('val-c').textContent = c;
+
+    const signB = b >= 0 ? `+ ${b}` : `− ${Math.abs(b)}`;
+    const signC = c >= 0 ? `+ ${c}` : `− ${Math.abs(c)}`;
+    document.getElementById('eq-display').textContent = `f(x) = ${a}x² ${signB}x ${signC}`;
+
+    const D = (b * b) - (4 * a * c);
+    const xp = -b / (2 * a);
+    const yp = -D / (4 * a);
+
+    document.getElementById('res-d').textContent = D.toFixed(2).replace(/\.00$/, '');
+    document.getElementById('res-vertex').textContent = `(${xp.toFixed(2).replace(/\.00$/, '')}, ${yp.toFixed(2).replace(/\.00$/, '')})`;
+    document.getElementById('res-open').textContent = a > 0 ? 'Terbuka ke Atas (Min)' : 'Terbuka ke Bawah (Maks)';
+
+    let nature = '';
+    let rootsText = '';
+    let roots = [];
+
+    if (D > 0) {
+      nature = '2 Akar Real Berbeda';
+      const x1 = (-b - Math.sqrt(D)) / (2 * a);
+      const x2 = (-b + Math.sqrt(D)) / (2 * a);
+      roots = [x1, x2];
+      rootsText = `x₁ = ${x1.toFixed(2).replace(/\.00$/, '')}, x₂ = ${x2.toFixed(2).replace(/\.00$/, '')}`;
+    } else if (D === 0) {
+      nature = '2 Akar Real Kembar';
+      const x1 = -b / (2 * a);
+      roots = [x1];
+      rootsText = `x₁ = x₂ = ${x1.toFixed(2).replace(/\.00$/, '')}`;
+    } else {
+      nature = 'Akar Imajiner (Tidak Real)';
+      rootsText = 'Tidak memotong sumbu-X';
+    }
+
+    document.getElementById('res-nature').textContent = nature;
+    document.getElementById('res-roots').textContent = rootsText;
+
+    drawSVG(a, b, c, xp, yp, roots);
+  }
+
+  function drawSVG(a, b, c, xp, yp, roots) {
+    const svg = document.getElementById('parabola-svg');
+    const size = 400;
+    const center = size / 2;
+    const scale = 20; // 1 unit = 20px (-10 to 10)
+
+    let html = '';
+    // Grid lines
+    for (let i = -10; i <= 10; i++) {
+      const pos = center + i * scale;
+      const stroke = i === 0 ? '#64748b' : '#1e293b';
+      const width = i === 0 ? 1.5 : 1;
+      html += `<line x1="${pos}" y1="0" x2="${pos}" y2="${size}" stroke="${stroke}" stroke-width="${width}" />`;
+      html += `<line x1="0" y1="${pos}" x2="${size}" y2="${pos}" stroke="${stroke}" stroke-width="${width}" />`;
+      if (i !== 0 && i % 2 === 0) {
+        html += `<text x="${pos - 5}" y="${center + 14}" fill="#64748b" font-size="9">${i}</text>`;
+        html += `<text x="${center + 5}" y="${center - i * scale + 3}" fill="#64748b" font-size="9">${i}</text>`;
+      }
+    }
+
+    // Parabola Path
+    let pathD = '';
+    for (let px = -10; px <= 10; px += 0.1) {
+      const py = a * px * px + b * px + c;
+      const sx = center + px * scale;
+      const sy = center - py * scale;
+      if (sy >= -100 && sy <= size + 100) {
+        pathD += (pathD === '' ? `M ${sx} ${sy}` : ` L ${sx} ${sy}`);
+      }
+    }
+    html += `<path d="${pathD}" fill="none" stroke="#38bdf8" stroke-width="3" />`;
+
+    // Y-intercept (0, c)
+    const cy = center - c * scale;
+    if (cy >= 0 && cy <= size) {
+      html += `<circle class="point-marker" cx="${center}" cy="${cy}" r="6" fill="#a855f7" onclick="inspectPoint('Titik Potong Sumbu-Y', 0, ${c}, 'Saat x = 0, nilai fungsi selalu sama dengan konstanta c = ${c}.')" />`;
+    }
+
+    // Roots
+    roots.forEach((rx, idx) => {
+      const sx = center + rx * scale;
+      if (sx >= 0 && sx <= size) {
+        html += `<circle class="point-marker" cx="${sx}" cy="${center}" r="6" fill="#10b981" onclick="inspectPoint('Akar Persamaan (x${idx+1})', ${rx.toFixed(2)}, 0, 'Titik potong kurva pada sumbu-X di mana f(x) = 0.')" />`;
+      }
+    });
+
+    // Vertex (xp, yp)
+    const vx = center + xp * scale;
+    const vy = center - yp * scale;
+    if (vx >= 0 && vx <= size && vy >= 0 && vy <= size) {
+      html += `<circle class="point-marker" cx="${vx}" cy="${vy}" r="6" fill="#f59e0b" onclick="inspectPoint('Titik Puncak / Ekstrem', ${xp.toFixed(2)}, ${yp.toFixed(2)}, 'Sumbu simetri x = ${xp.toFixed(2)} dengan nilai optimum y = ${yp.toFixed(2)}.')" />`;
+    }
+
+    svg.innerHTML = html;
+  }
+
+  function inspectPoint(title, x, y, desc) {
+    document.getElementById('point-inspector').innerHTML = `<strong>${title} (${x}, ${y}):</strong> ${desc}`;
+  }
+
+  // Tabel Komparasi
+  const sampleEquations = [
+    { eq: 'x² − 5x + 6 = 0', a: 1, b: -5, c: 6 },
+    { eq: 'x² − 4x + 4 = 0', a: 1, b: -4, c: 4 },
+    { eq: 'x² + 2x + 5 = 0', a: 1, b: 2, c: 5 },
+    { eq: '−x² + 4x − 3 = 0', a: -1, b: 4, c: -3 },
+    { eq: '2x² − 8x + 6 = 0', a: 2, b: -8, c: 6 },
+    { eq: 'x² − 9 = 0', a: 1, b: 0, c: -9 },
+    { eq: '−2x² − 4x − 2 = 0', a: -2, b: -4, c: -2 },
+    { eq: '3x² + x + 2 = 0', a: 3, b: 1, c: 2 }
+  ];
+
+  function renderTable() {
+    const tbody = document.getElementById('comparison-tbody');
+    tbody.innerHTML = sampleEquations.map((item, idx) => {
+      const D = item.b * item.b - 4 * item.a * item.c;
+      const xp = (-item.b / (2 * item.a)).toFixed(1).replace(/\.0$/, '');
+      const yp = (-D / (4 * item.a)).toFixed(1).replace(/\.0$/, '');
+      let bg = D > 0 ? 'rgba(16, 185, 129, 0.2)' : (D === 0 ? 'rgba(245, 158, 11, 0.2)' : 'rgba(239, 68, 68, 0.2)');
+      let ket = D > 0 ? '2 Akar Real Berbeda' : (D === 0 ? '2 Akar Kembar' : 'Akar Imajiner');
+      return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><strong>${item.eq}</strong></td>
+          <td>${item.a}</td>
+          <td>${item.b}</td>
+          <td>${item.c}</td>
+          <td style="background:${bg}; font-weight:bold;">${D}</td>
+          <td>${ket}</td>
+          <td>(${xp}, ${yp})</td>
+          <td><button class="btn" style="padding:5px 10px; font-size:0.78rem;" onclick="loadToGraph(${item.a}, ${item.b}, ${item.c})">Lihat di Grafik</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function loadToGraph(a, b, c) {
+    setPreset(a, b, c);
+    document.querySelectorAll('.nav-btn')[1].click();
+  }
+
+  // Bank Soal Kuis (10 Soal Pilihan Ganda)
+  const quizQuestions = [
+    {
+      q: "1. Akar-akar dari persamaan kuadrat x² − 5x + 6 = 0 adalah...",
+      opts: ["x₁ = 2 dan x₂ = 3", "x₁ = −2 dan x₂ = −3", "x₁ = 1 dan x₂ = 6", "x₁ = −1 dan x₂ = 6"],
+      ans: 0,
+      exp: "(x − 2)(x − 3) = 0 → x₁ = 2 atau x₂ = 3."
+    },
+    {
+      q: "2. Nilai diskriminan (D) dari persamaan kuadrat 2x² − 4x + 2 = 0 adalah...",
+      opts: ["16", "8", "0", "−8"],
+      ans: 2,
+      exp: "D = b² − 4ac = (−4)² − 4(2)(2) = 16 − 16 = 0."
+    },
+    {
+      q: "3. Jika suatu persamaan kuadrat memiliki nilai diskriminan D < 0, maka sifat akar-akarnya adalah...",
+      opts: ["Dua akar real berbeda", "Dua akar real kembar", "Tidak memiliki akar real (imajiner)", "Satu akar positif dan satu negatif"],
+      ans: 2,
+      exp: "Nilai D < 0 menyebabkan nilai di dalam akar kuadrat negatif sehingga akarnya bersifat imajiner."
+    },
+    {
+      q: "4. Koordinat titik puncak (titik balik) dari fungsi kuadrat f(x) = x² − 6x + 5 adalah...",
+      opts: ["(3, −4)", "(−3, 4)", "(3, 4)", "(6, 5)"],
+      ans: 0,
+      exp: "xₚ = −(−6)/(2·1) = 3, dan yₚ = (3)² − 6(3) + 5 = 9 − 18 + 5 = −4."
+    },
+    {
+      q: "5. Grafik fungsi kuadrat f(x) = −2x² + 4x + 7 akan berbentuk parabola yang...",
+      opts: ["Terbuka ke atas dengan titik minimum", "Terbuka ke bawah dengan titik maksimum", "Menyinggung sumbu-X di titik (0, 7)", "Simetris terhadap sumbu-Y"],
+      ans: 1,
+      exp: "Karena koefisien a = −2 (a < 0), parabola terbuka ke bawah dan memiliki titik puncak maksimum."
+    },
+    {
+      q: "6. Persamaan sumbu simetri dari grafik fungsi kuadrat f(x) = 3x² + 12x − 1 adalah...",
+      opts: ["x = 2", "x = −2", "x = 4", "x = −4"],
+      ans: 1,
+      exp: "xₚ = −b / 2a = −12 / (2·3) = −12 / 6 = −2."
+    },
+    {
+      q: "7. Titik potong grafik fungsi kuadrat f(x) = 2x² − 5x − 8 terhadap sumbu-Y berada pada koordinat...",
+      opts: ["(0, 2)", "(0, −5)", "(0, −8)", "(−8, 0)"],
+      ans: 2,
+      exp: "Titik potong sumbu-Y terjadi saat x = 0, sehingga f(0) = −8 → koordinat (0, −8)."
+    },
+    {
+      q: "8. Jika x₁ dan x₂ adalah akar-akar dari persamaan 2x² − 6x + 5 = 0, maka nilai dari x₁ + x₂ adalah...",
+      opts: ["3", "−3", "2,5", "6"],
+      ans: 0,
+      exp: "Jumlah akar x₁ + x₂ = −b / a = −(−6) / 2 = 3."
+    },
+    {
+      q: "9. Diketahui akar-akar suatu persamaan kuadrat adalah x₁ = −4 dan x₂ = 2. Persamaan kuadrat yang sesuai adalah...",
+      opts: ["x² − 2x − 8 = 0", "x² + 2x − 8 = 0", "x² + 2x + 8 = 0", "x² − 6x + 8 = 0"],
+      ans: 1,
+      exp: "(x + 4)(x − 2) = 0 → x² + 2x − 8 = 0."
+    },
+    {
+      q: "10. Agar persamaan kuadrat x² + px + 9 = 0 memiliki dua akar real yang kembar (sama), maka nilai p positif yang memenuhi adalah...",
+      opts: ["3", "6", "9", "18"],
+      ans: 1,
+      exp: "Syarat akar kembar D = 0 → p² − 4(1)(9) = 0 → p² = 36 → p = 6 (untuk p > 0)."
+    }
+  ];
+
+  function renderQuiz() {
+    const container = document.getElementById('quiz-container');
+    container.innerHTML = quizQuestions.map((item, qIdx) => `
+      <div class="quiz-item">
+        <div style="font-weight:600; margin-bottom:8px;">${item.q}</div>
+        <div class="quiz-options">
+          ${item.opts.map((opt, oIdx) => `
+            <label>
+              <input type="radio" name="q${qIdx}" value="${oIdx}"> ${opt}
+            </label>
+          `).join('')}
+        </div>
+        <div class="feedback-box" id="fb-${qIdx}"></div>
+      </div>
+    `).join('');
+  }
+
+  let latestScore = 0;
+
+  function gradeQuiz() {
+    let correct = 0;
+    quizQuestions.forEach((item, idx) => {
+      const selected = document.querySelector(`input[name="q${idx}"]:checked`);
+      const fb = document.getElementById(`fb-${idx}`);
+      fb.style.display = 'block';
+      if (selected && parseInt(selected.value) === item.ans) {
+        correct++;
+        fb.style.background = 'rgba(16, 185, 129, 0.15)';
+        fb.style.color = '#34d399';
+        fb.innerHTML = `✅ <strong>Benar!</strong> ${item.exp}`;
+      } else {
+        fb.style.background = 'rgba(239, 68, 68, 0.15)';
+        fb.style.color = '#f87171';
+        fb.innerHTML = `❌ <strong>Kurang tepat.</strong> Jawaban yang benar: <em>${item.opts[item.ans]}</em>. (${item.exp})`;
+      }
+    });
+    latestScore = Math.round((correct / quizQuestions.length) * 100);
+    document.getElementById('quiz-score-badge').textContent = `Skor Evaluasi: ${latestScore} / 100 (${correct} dari 10 Benar)`;
+  }
+
+  function resetQuiz() {
+    document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+    document.querySelectorAll('.feedback-box').forEach(fb => fb.style.display = 'none');
+    latestScore = 0;
+    document.getElementById('quiz-score-badge').textContent = 'Skor Evaluasi: 0 / 100';
+  }
+
+  function downloadResults() {
+    const nama = document.getElementById('student-name').value.trim() || 'Belum diisi';
+    const kelas = document.getElementById('student-class').value.trim() || 'Belum diisi';
+    const j1 = document.getElementById('lkpd-1').value.trim() || '-';
+    const j2 = document.getElementById('lkpd-2').value.trim() || '-';
+
+    const text = [
+      "====================================================",
+      "HASIL LKPD & KUIS EVALUASI — KUADRATDATA-X v1.1",
+      "Satuan Pendidikan : SMAN 20 GOWA",
+      "Mata Pelajaran    : Matematika Kelas X (Fase E)",
+      "Materi            : Persamaan & Fungsi Kuadrat",
+      "Guru Pengampu     : Salmiah, S.Pd",
+      "====================================================",
+      `Nama Siswa        : ${nama}`,
+      `Kelas             : ${kelas}`,
+      `Skor Kuis (10 Soal): ${latestScore} / 100`,
+      "----------------------------------------------------",
+      "JAWABAN LKPD INKUIRI:",
+      `1. Pengaruh koefisien a:
+   ${j1}`,
+      `2. Pengaruh diskriminan D:
+   ${j2}`,
+      "===================================================="
+    ].join("
+");
+
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Hasil_KuadratDataX_${nama.replace(/\s+/g, '_')}.txt`;
+    link.click();
+  }
+
+  // Init
+  updateGraph();
+  renderTable();
+  renderQuiz();
+</script>
+</body>
+</html>
